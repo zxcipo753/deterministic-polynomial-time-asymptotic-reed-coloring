@@ -1,0 +1,1201 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,hmargin=1.08in,top=1in,bottom=1.08in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype,booktabs,xcolor}
+\usepackage{hyperref}
+
+\definecolor{ink}{HTML}{173D56}
+\definecolor{teal}{HTML}{006A69}
+\hypersetup{
+  pdftitle={Deterministic polynomial-time coloring for Reed's conjecture up to the midpoint},
+  pdfauthor={Qian Peng and Peiwei Wu},
+  colorlinks=true, linkcolor=ink, citecolor=teal, urlcolor=teal
+}
+\setlength{\emergencystretch}{1.25em}
+\raggedbottom
+\widowpenalty=10000
+\clubpenalty=10000
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
+\newcommand{\floor}[1]{\left\lfloor #1\right\rfloor}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\law}{\mathcal{P}}
+\newcommand{\scope}{\mathcal{H}}
+\newcommand{\doi}[2]{\href{https://doi.org/#1}{#2}}
+\newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+
+\title{Deterministic polynomial-time coloring for Reed's conjecture up to the midpoint}
+\author{Qian Peng\thanks{Corresponding author. \href{mailto:qianpeng@student.unimelb.edu.au}{qianpeng@student.unimelb.edu.au}.} \and Peiwei Wu}
+\date{December 12, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We give a deterministic polynomial-time algorithm that colors any graph
+of maximum degree $\Delta$ and clique number $\omega$ with at most
+$(\Delta+1+\omega)/2+O((\Delta+1)^{3/4}\log(\Delta+2))$ colors.
+The algorithm takes the graph alone. For a prescribed palette it either
+finds a coloring or exhibits a clique that raises the palette required
+by our bound. The search routes a unit of mass from each uncolored
+vertex along a polynomial number of paths. Excess mass leads to a clique
+or an augmentation. Otherwise the paths support a simultaneous shift
+that reduces the number of uncolored neighbors at every crowded vertex.
+We find the shift by resampling, or deterministically by filling a
+resampling table in an order shared by all local estimates.
+\end{abstract}
+
+\section{The coloring and certificate theorems}\label{sec:results}
+
+\begin{theorem}[Coloring from the graph alone]\label{thm:graph}
+Let $G$ be a nonempty finite simple graph on $n$ vertices, with
+$D=\Delta(G)+1$ and $W=\omega(G)$. Define, for $1\le w\le D$,
+\[
+ F_D(w)=\min\left\{D,\,
+    \ceil{\frac{D+w}{2}}+
+    256\ceil{\log_2 D}\ceil{D^{3/4}}\right\}.
+\]
+Given only $G$, a deterministic algorithm finds a proper coloring with
+at most $F_D(W)$ colors in $O((n+1)^{40})$ bit operations on a
+random-access machine. A Las Vegas algorithm gives the same guarantee
+in expected $O((n+1)^{16})$ bit operations. Both algorithms work without
+a clique-number oracle and give the empty graph the empty coloring.
+\end{theorem}
+
+\begin{theorem}[Self-certifying palette search]\label{thm:palette}
+Given a nonempty $G$ and an integer $1\le K\le D$, either algorithm,
+within the respective time bound of Theorem~\ref{thm:graph}, returns
+a proper coloring using at most $K$ colors or an explicit clique
+$C\subseteq V(G)$ satisfying $F_D(|C|)>K$.
+\end{theorem}
+
+A clique returned by Theorem~\ref{thm:palette} certifies $K<F_D(W)$.
+This distinction matters even on the three-vertex path. For $K=2$ a
+single vertex certifies $F_3(1)>2$, yet the path is bipartite. The use
+of the certificate is to \emph{increase the budget} to $F_D(|C|)$.
+Starting at $F_D(1)$, every increase stays within $F_D(W)$.
+
+Reed's conjecture~\cite{Reed} asks for $\ceil{(D+W)/2}$ colors.
+Since $\ceil{D^{3/4}}\le 2D^{3/4}$ and
+$\ceil{\log_2 D}\le 2\log_2(D+1)$, the additive error in
+Theorem~\ref{thm:graph} is $O(D^{3/4}\log(D+1))$, uniformly in $n$
+and $W$. The midpoint itself is forced by the graphs $C_5[K_t]$.
+Replacing each vertex of a five-cycle by a $t$-clique and joining
+consecutive cliques completely gives $D=3t$ and $W=2t$. A color
+meets at most two of the five cliques and covers at most one vertex
+in each, so at least $\ceil{5t/2}$ colors are necessary.
+
+\paragraph{Technical overview.}
+Our starting point is the hole-shifting argument of Wu and
+Peng~\cite[Sections 2--5]{WP}. Computing $W$ is NP-hard, and even
+with a prescribed palette a direct search would face a maximum
+partial coloring, exponentially many paths and continuation queries
+for arbitrary sets of forbidden colors. We start with any proper
+partial coloring and route weighted paths in packets. A capacity of
+$m_{i-1}(y)/R$ per arrow out of $y$ keeps the support sparse.
+We decide whether to continue by grouping incoming mass by predecessor
+color. These same groups let us rebuild a prefix on demand. If a
+vertex or a group carries too much mass, a single backward descent
+finds either a clique or two paths whose shifts increase the colored
+domain.
+
+When routing finishes, each uncolored vertex proposes a path or stays
+inactive. Testing a proposal against all earlier proposals, including
+rejected ones, cuts off chains of acceptance decisions. Moser--Tardos
+resampling~\cite{MT} now uses local tests, but averaging a failure
+test over an arbitrary partial assignment can still entail an
+exponential sum. We derive a rational martingale estimate
+$\Psi_v=2^{-s_0}(M_Y+M_U+M_S)$ for prefixes in one common order.
+Following the partial-witness approach to derandomization~\cite{CGH},
+we enumerate at most $32n^4$ trees with an untested root. Filling the
+resampling table in increasing order of the uncolored vertices exposes
+a prefix at every tested node of every tree. This is precisely the
+information the three products require.
+
+\paragraph{Relation to earlier bounds.}
+Writing $g=D-W$, Reed~\cite{Reed} proved a saving of
+$\floor{\varepsilon g}$ over the greedy bound for an absolute
+$\varepsilon>0$. King and Reed~\cite{KR} gave a short proof.
+Work on sparse neighborhoods and list coloring
+\cite{BPP,DP,HJK} led to the coefficient $0.119$ for sufficiently
+large maximum degree~\cite{HJK}. Uyar~\cite{Uyar} reports $41/250$.
+Molloy and Reed~\cite{MR} proved the fractional upper bound $(D+W)/2$.
+For quasi-line graphs, Chudnovsky, King, Plumettaz and Seymour
+\cite{CKPS} gave polynomial-time algorithms for the stronger local
+midpoint bound.
+
+Wu and Peng~\cite{WP} obtain an existential error
+$O(\sqrt{g}\log(2g))$ for $g\ge1$. We use their idea of reading
+colors backward along a common suffix. The algorithm here constructs
+ordinary color classes on arbitrary graphs, with an error expressed
+in $D$. The larger reserve pays for two explicit operations, rebuilding
+disjoint prefixes and separating the probabilities of local failures
+from the number of events that can interact. We give the complete
+construction and analysis below.
+
+\section{A trial palette and elementary shifts}\label{sec:trial}
+
+Write $N(v)$ for the open neighborhood of $v$ and $[k]=\{1,\ldots,k\}$.
+Fix an ordering of the vertices for all choices and tie breaking. Set
+\[
+ \ell=\ceil{\log_2 D},\qquad B=B(D)=128\ell\ceil{D^{3/4}},
+ \qquad F_D(w)=\min\{D,\ceil{(D+w)/2}+2B\}.
+\]
+A trial takes any integer $1\le w\le D$, with no hypothesis relating
+$w$ to $W$. Its two possible outputs are a clique of order $w+1$ and
+a coloring within $F_D(w)$. When $F_D(w)=D$, greedy coloring suffices,
+since at most $D-1$ colors occur on previously colored neighbors.
+This includes $D=1$. In the remaining case put
+\[
+ k=\ceil{\frac{D+w}{2}}+B,\qquad R=w+B,\qquad
+ T=\ceil{\frac{R\ell}{B}},\qquad p=\frac{1}{\ceil{\sqrt D}}.
+\]
+We use $[k]$ until the last step and reserve $B$ fresh colors for it.
+
+Put $d=D^{1/4}$. The inequality $k+B<D$ gives $w+4B<D$ and $R<D$.
+As $B\ge128\ell d^3$, we have $d>512\ell$. Also $R\ell/B\ge1$.
+Consequently
+\begin{equation}\label{eq:parameters}
+ \begin{aligned}
+ T&\le \frac{2R\ell}{B}\le\frac d{64},
+ &\qquad \frac{1}{2d^2}&\le p\le\frac{1}{d^2},\\
+ \frac{T^2D}{R}&\le\frac{4D^2\ell^2}{B^2}
+                   \le\frac{d^2}{4096}.
+ \end{aligned}
+\end{equation}
+In particular $T\le B$ and
+$2k-D+1-T\ge w+2B+1-T\ge R$.
+
+A partial coloring $\phi$ is proper on its domain. The uncolored
+vertices are \emph{holes}, and $H$ denotes their set. To initialize
+$\phi$, visit the vertices once and give each the first free color
+of $[k]$ if one exists. All structures defined from $\phi$ are rebuilt
+whenever $\phi$ changes.
+
+Write $x\to y$ if $y$ is a colored neighbor of $x$ and the unique
+neighbor of $x$ of color $\phi(y)$. A path $(x_0,\ldots,x_j)$ starts
+at a hole, follows these arrows, and has distinct colors
+$c_i=\phi(x_i)$ for $1\le i\le j$. Its vertices are therefore distinct.
+The \emph{shift} along it gives $c_i$ to $x_{i-1}$ for each $i$ and
+leaves $x_j$ uncolored. The only old neighbor of $x_{i-1}$ with color
+$c_i$ gives it up, and all new assignments have different colors.
+Thus the shift is proper and preserves the size of the domain.
+A shift of length zero changes nothing. An \emph{augmentation}
+increases the size of the domain by one while retaining the palette.
+
+\begin{lemma}[Forward search]\label{lem:forward}
+For every path of length $j<T$, either $x_j$ has at least $R$
+outgoing arrows of colors unused on the path, or we can construct
+an augmentation.
+\end{lemma}
+
+\begin{proof}
+Shift a copy of $\phi$ along the path. If some color of $[k]$ is
+absent from $N(x_j)$ in the copy, give it to $x_j$ and commit the
+copy. Otherwise let $s$ count the colors seen exactly once there.
+Counting neighbors gives $2k-s\le D-1$. Even after deleting the
+$j$ path colors, at least $2k-D+1-j\ge R$ colors occur exactly once.
+Their classes were unchanged by the shift, so all these choices are
+arrows of the original coloring. In particular, if a scan finds fewer
+than $R$ choices, the copy can be filled.
+\end{proof}
+
+\section{Routing paths and rebuilding prefixes}\label{sec:routing}
+
+Fix $\phi$ for one construction. A \emph{packet} consists of a path
+and a positive rational mass. Start each hole with its length-zero
+path of mass one. At level $i$ let $m_i(x)$ denote the total mass
+arriving at $x$ before any stopping decision. For $i>0$ write
+$f_i(y,x)$ for the part arriving directly from $y$, so
+$m_i(x)=\sum_y f_i(y,x)$. We have $m_0=\ind_H$. A vertex is
+\emph{live} at level $i$ if its packets continue from that level.
+All holes are live at level zero. Later decisions concern one vertex
+at one level at a time.
+
+\paragraph{Routing a layer.}
+At a live vertex $y$ of level $i-1$, give each outgoing arrow capacity
+$m_{i-1}(y)/R$. Take the packets at $y$ in a fixed order. For each
+packet delete arrows whose colors occur on its path. If fewer than
+$R$ remain, return the augmentation from Lemma~\ref{lem:forward}.
+Otherwise route the mass in order along the remaining arrows, using
+the smaller of the residual capacity and the still unrouted mass on
+each. Append the head of the arrow to the path of each positive piece.
+
+\begin{lemma}[Size and conservation]\label{lem:route}
+Unless it augments, routing succeeds and satisfies
+\begin{equation}\label{eq:capacity}
+ \sum_x f_i(y,x)=m_{i-1}(y)\quad\text{for live }y,\qquad
+ 0\le f_i(y,x)\le\frac{m_{i-1}(y)}{R}.
+\end{equation}
+All outgoing masses of a vertex that is not live are zero. Between
+layers there are at most $n+Tn^2$ packets, including stopped packets.
+\end{lemma}
+
+\begin{proof}
+The permitted arrows for the current packet had initial capacity
+at least $R\cdot m_{i-1}(y)/R=m_{i-1}(y)$. Earlier packets at $y$
+used at most their total mass on these arrows, leaving enough for
+all mass still at $y$. This proves feasibility and~\eqref{eq:capacity}.
+
+If a packet splits into $s$ pieces, each of its first $s-1$ pieces
+exhausts a previously unexhausted arrow. There are at most $n^2$ such
+arrows per layer and at most $n$ initial packets. Inductively, the
+masses at level $i$ are multiples of $R^{-i}$, since division by $R$
+creates the capacities and taking minima and differences preserves
+this grid. We may work throughout in integer units of $R^{-T}$.
+Mass is conserved separately for each hole, and descendants retain
+the full path of their ancestor as a prefix.
+\end{proof}
+
+\paragraph{Continuation.}
+A vertex can receive mass from many vertices of a single color $a$.
+They give only one choice of preceding color when a suffix is read
+backward. We therefore measure the mass of that choice as a whole,
+keeping all of its senders available for the next step. Put
+\[
+ L=4T^2,\qquad \rho=\frac{4T}{4T-1},\qquad C_i=(\rho w/R)^i.
+\]
+Record every positive predecessor edge, even for packets that stop.
+For each $x$ with $m_i(x)>0$ at a positive level, perform the following
+tests in order. A backward search, defined in Section~\ref{sec:back},
+ends the construction with a clique or an augmentation.
+\begin{enumerate}
+\item If $m_i(x)>C_i$, start the search at level $i$ with the
+singleton $\{x\}$ and trivial tail $(x)$. This test includes $i=T$.
+\item At $i=T$ stop the packets. At $i=1<T$ continue exactly when
+at least two distinct holes send positive mass to $x$.
+\item For $2\le i<T$ form the color buckets
+\[
+ b_a(x)=\sum_{y:\,\phi(y)=a} f_i(y,x).
+\]
+Continue exactly when $L\max_a b_a(x)\le m_i(x)$. Otherwise choose a
+largest bucket $a$. If $Rb_a(x)>C_{i-1}$, start the search at level
+$i-1$ with all positive senders $y$ of this bucket and tails $(y,x)$.
+In the remaining case stop the packets at $x$.
+\end{enumerate}
+Once there are no live packets, all subsequent layers are empty.
+
+\begin{lemma}[Rebuilding a prefix]\label{lem:prefix}
+Suppose $x$ is live at level $1\le i<T$. Given at most $T$ forbidden
+colors other than $\phi(x)$ and at most one forbidden hole, we can
+construct in polynomial time a path of length $i$ to $x$ avoiding
+them.
+\end{lemma}
+
+\begin{proof}
+Work backward, adding the current color to the forbidden set at each
+step. At a live level $j\ge2$, at least $L$ different predecessor
+colors have positive mass, since each carries at most $m_j(x)/L$
+at the current vertex $x$. Fewer than $2T$ colors are forbidden,
+so select a positive predecessor of an available color. It was live
+at the previous level. At level one select one of the two or more
+positive starting holes other than the forbidden hole. The selected
+colors are distinct and every recorded edge is an arrow of the same
+$\phi$. The reconstruction uses only scans of predecessor lists.
+The resulting path need never have appeared as a packet.
+\end{proof}
+
+\section{A single backward search}\label{sec:back}
+
+An overload signals that too much mass has reached one suffix.
+We trace that mass backward until there are enough distinct choices
+to yield a clique or two compatible shifts.
+
+A search state consists of a level $j\ge1$, a nonempty set $U$ of
+vertices of one color, and an arrow tail from each member of $U$ to
+a common endpoint. The tails have the same sequence of distinct
+colors, \emph{including the colors of their first vertices}. Denote
+the set of these colors by $S$. Each tail has at most $T-j$ edges,
+so $|S|\le T$. The mass invariant is
+\begin{equation}\label{eq:overload}
+ \sum_{x\in U}m_j(x)>C_j.
+\end{equation}
+The members of $U$ are live at $j$, except possibly in the initial
+singleton state with trivial tail. The singleton test gives these
+properties immediately. At a bucket entry all senders were live,
+their color differs from the head's color, and~\eqref{eq:capacity}
+gives $\sum_{y\in U}m_{i-1}(y)\ge Rb_a(x)>C_{i-1}$.
+
+For $j\ge2$, examine all positive edges entering $U$ at level $j$.
+Discard senders whose colors lie in $S$ and group the remaining
+senders by color. For each distinct sender retain one edge into $U$
+and prepend the sender to its head's tail. When $j=1$, discard
+nothing and form a separate group for each starting hole.
+
+\begin{lemma}[One descent suffices]\label{lem:descent}
+Either there are more than $w$ groups, or $j\ge2$ and some group
+$U'$ satisfies
+\[
+ \sum_{y\in U'}m_{j-1}(y)>C_{j-1}.
+\]
+In the latter case $U'$ and its retained tails form a search state
+at level $j-1$.
+\end{lemma}
+
+\begin{proof}
+For $j\ge2$, each live $x\in U$ loses mass at most
+$|S|m_j(x)/L\le m_j(x)/(4T)$ by the continuation test. In the
+singleton exception $S=\{\phi(x)\}$, and no colored sender along
+an arrow into $x$ has this color. The loss there is zero. Hence,
+before retaining one edge per sender, the remaining incoming mass
+exceeds
+\[
+ (1-1/(4T))C_j=C_j/\rho=(w/R)C_{j-1}.
+\]
+A sender has at most one arrow to the entire set $U$, because its
+heads would all have the same color. Thus a group $U'$ contributes
+at most $\sum_{y\in U'}m_{j-1}(y)/R$ by~\eqref{eq:capacity}. If
+there are at most $w$ groups, one of them must satisfy the asserted
+strict inequality. Its senders were live, and prepending their common
+color outside $S$ preserves the tail conditions.
+
+At $j=1$ each hole likewise has at most one arrow to $U$ and sends
+at most $1/R$. By~\eqref{eq:overload} the total exceeds
+$C_1=\rho w/R>w/R$, so there must be more than $w$ holes.
+\end{proof}
+
+When there are more than $w$ groups, choose one representative from
+each. Check all pairs. If the representatives form a clique, return
+any $w+1$ of them. Otherwise retain a nonadjacent pair.
+
+\begin{lemma}[Two shifts]\label{lem:two}
+A nonadjacent pair of representatives yields an augmentation.
+\end{lemma}
+
+\begin{proof}
+Let $i=j-1$ be the level of the pair $x_i,y_i$. Write their retained
+tails as
+\[
+ (x_i,x_{i+1},\ldots,x_t),\qquad (y_i,y_{i+1},\ldots,y_t).
+\]
+Here $x_t=y_t$, $t\le T$, and the suffixes after index $i$ have
+the same sequence of distinct colors, with set $S$.
+
+If $i=0$, the representatives are distinct holes and supply the
+two length-zero prefixes. Otherwise the colors $a=\phi(x_i)$ and
+$b=\phi(y_i)$ are distinct and outside $S$. Apply
+Lemma~\ref{lem:prefix} at $x_i$ forbidding $S\cup\{b\}$. Write $A$
+for all colors of the rebuilt prefix, including $a$, and $h$ for its
+starting hole. Rebuild the prefix to $y_i$ forbidding $S\cup A$ and
+$h$. The first forbidden color set has size $t-i+1\le t$, and the
+second has size $(t-i)+i=t\le T$. Each excludes the target's own
+color.
+
+The prefixes start at different holes, use disjoint color sets and
+avoid $S$. Thus they meet the tails only at their respective joins.
+Beyond the joins, a meeting is possible only at equal indices, since
+the common suffix colors are distinct. Take the first meeting
+$m>i$, which exists because the endpoints agree, and truncate both
+paths there.
+
+Shift both paths simultaneously. The only repeated new colors are
+the suffix colors through index $m$. The first goes to the
+nonadjacent representatives. Each later one goes to distinct
+vertices that originally had the same color, hence were nonadjacent.
+The arrows protect against unchanged neighbors. We have filled two
+holes and vacated just the meeting vertex.
+\end{proof}
+
+Every descent lowers $j$. Only one group is followed at each step,
+and at level one Lemma~\ref{lem:descent} forces the representative
+test. Thus the search always returns an explicit clique or a larger
+colored domain. Its work is independent of the number of possible
+suffixes.
+
+\section{Loads of the path distributions}\label{sec:loads}
+
+Suppose the construction finishes without a clique or an augmentation.
+By Lemma~\ref{lem:route} the stopped packets from each hole $h$ have
+total mass one. Let $\law_h$ be the resulting probability distribution
+on paths. We keep these lists fixed throughout the next resampling
+procedure.
+
+\begin{lemma}[Loads]\label{lem:loads}
+For each occurrence below, the sum over $h\in H$ of its probabilities
+under $\law_h$ is at most the indicated quantity.
+\[
+\begin{array}{@{}ll@{}}
+ \toprule
+ \text{Occurrence} & \text{Bound}\\
+ \midrule
+ \text{Visit a specified vertex at a specified level} & 4/3\\
+ \text{Assign a given color to a given vertex at a given step} & 4/(3R)\\
+ \text{End at a specified vertex, over all levels} & B/(128D)\\
+ \bottomrule
+\end{array}
+\]
+\end{lemma}
+
+\begin{proof}
+For $0\le u\le1$ and integral $s\ge1$, multiplication by $1-u$ and
+induction give $(1-u)^s\ge1-su$. Thus $(1-1/(4T))^T\ge3/4$, and
+$\rho^i\le4/3$ for $0\le i\le T$. Prefix conservation identifies the
+mass of visits at level $i$ with $m_i(x)\le C_i\le4/3$, including
+level zero. Assigning a specified color at $x$ requires a unique
+outgoing arrow, so~\eqref{eq:capacity} gives the second bound.
+
+A stop at $1<T$ receives mass from a single hole, hence at most
+$1/R$. At $2\le i<T$ the stopping mass is less than $L$ times the
+largest bucket, and that bucket has mass at most $C_{i-1}/R$ since
+the search was not triggered. At level $T$ we use $C_T$.
+The endpoint mass at any one vertex is therefore bounded by
+\begin{equation}\label{eq:endpoint}
+ \begin{aligned}
+ C_T+\frac{L}{R}\sum_{i=1}^{T-1} C_{i-1}
+ &\le \frac43\left((w/R)^T+\frac{4T^2}{R-w}\right)\\
+ &\le \frac43\left(\frac1D+\frac{4T^2}{B}\right).
+ \end{aligned}
+\end{equation}
+Indeed $C_i\le(4/3)(w/R)^i$, so summing the geometric series gives
+the first bound. For the second, $w/R=1-B/R$, $BT/R\ge\ell$, and
+\[
+ (1-B/R)^T\le e^{-BT/R}\le e^{-\ell}\le 2^{-\ell}\le 1/D.
+\]
+Multiplying the last expression in~\eqref{eq:endpoint} by $128D/B$
+gives at most
+\[
+ \frac43\left(\frac{128}{B}+\frac{512T^2D}{B^2}\right)
+ \le \frac43\left(\frac12+\frac{512}{4096\cdot128^2}\right)<1.
+\]
+Here we used $B\ge256$, $T\le d/64$, $D=d^4$, and
+$B\ge128\ell d^3$ from Section~\ref{sec:trial}.
+\end{proof}
+
+\section{Ordered proposals and a prefix estimator}\label{sec:estimator}
+
+Independently for each hole $h$, draw a proposal $P_h$. It is empty
+with probability $1-p$ and otherwise is a path with law $\law_h$.
+Two nonempty proposals \emph{conflict} if their paths share a vertex
+or their shifts assign the same color to adjacent vertices. Empty
+proposals never conflict.
+
+\emph{Accept a nonempty proposal exactly when it conflicts with no
+earlier proposal in hole order.} An earlier rejected proposal still
+blocks a later one. For example, if the only conflicts among three
+successive nonempty proposals are between the first two and the last
+two, only the first is accepted. This rule makes acceptance a direct
+test against the proposed paths. The accepted paths are vertex-disjoint
+and have compatible assignments, so shifting all of them preserves
+properness and the total number of holes.
+
+Fix a nonempty path $P$ from one hole, leaving all other proposals
+independent with their original laws. The sum over other holes of
+their probabilities of conflict with $P$ is at most
+\begin{equation}\label{eq:conflict}
+ \lambda=\frac43p\left((T+1)^2+\frac{T^2D}{R}\right)
+ \le\frac{20}{3\cdot4096}<\frac1{512}.
+\end{equation}
+For intersection, use the visit bound of Lemma~\ref{lem:loads} for
+each pair of positions. For conflicts of assignments, take each of
+the at most $T$ assignments of $P$, at most $D$ neighbors of its
+recipient, and at most $T$ assignment steps on a second path. Apply
+the assignment bound of the lemma. Activation contributes the factor
+$p$ in both terms. Finally $(T+1)^2\le4T^2D/R$, and
+\eqref{eq:parameters} bounds $pT^2D/R$ by $1/4096$.
+
+\subsection{Local progress}
+
+For a vertex $v$ let $X=H\cap N(v)$, $m=|X|$, and let $m'$ count
+holes in $N(v)$ after shifting the accepted paths. The failure event is
+\[
+ E_v=\{m'\ge B\ \text{and}\ m'\ge m\}.
+\]
+Its scope $\scope_v$ consists of all holes at distance at most $3T+2$
+from $v$. Indeed, a path contributing an old or new hole in $N(v)$
+starts within distance $T+1$. A conflicting path starts at distance
+at most $2T+1$ from that start, even if the conflict is between
+adjacent recipients. Testing all earlier proposals makes this the
+last distance increase. We omit labels with $\deg(v)<B$ or
+$\scope_v=\varnothing$, for which failure is impossible.
+
+For a fixed remaining label $v$ let $Y$ count all nonempty proposals
+ending in $N(v)$, including rejected proposals. By the endpoint bound,
+$\E Y\le pB/128$. Let $S_v$ count accepted starts in $X$.
+To control the effect of earlier proposals on these starts, define
+for $g\in\scope_v$ and a possible proposal $P$ of $g$
+\[
+ u_g(P)=\sum_{\substack{h\in X\\ h>g}}
+       \Pr(P_h\text{ conflicts with }P),\qquad
+ U=\sum_{g\in\scope_v}u_g(P_g).
+\]
+Here and below the probabilities defining $u_g$ use the original
+proposal laws. Thus $u_g(P_g)$ depends on just one variable, and
+$0\le u_g(P_g)\le\lambda$ by~\eqref{eq:conflict}. Also
+$\E U\le\lambda pm$. To see this, sum first over $h\in X$ and
+condition on $P_h$. Only an active $P_h$ contributes, and then the
+sum over earlier $g$ is at most $\lambda$.
+
+Every accepted start in $X$ removes a hole there and every new hole
+there is counted by $Y$. Hence $m'\le m-S_v+Y$. If $Y\le pB/16$
+and $m<B/2$, then $m'<B$. For $m\ge B/2$, if $Y\le pB/16$ and
+$S_v\ge pm/4$, then
+\[
+ m'\le m-pm/4+pB/16\le m-pB/16<m.
+\]
+Consequently failure requires $Y>pB/16$ or, in the crowded case
+$m\ge B/2$, fewer than $pm/4$ accepted starts.
+
+\subsection{Three products in one order}
+
+Expose $\scope_v$ in increasing hole order. Write $Y_g$ for the
+indicator that $g$ contributes to $Y$, and $e_g=\E Y_g$.
+For $h\in X$ let $I_h$ indicate acceptance and let $q_h$ be its
+conditional probability immediately before exposing $P_h$. Every
+possible blocker of $h$ is in $\scope_v$. We compute $q_h$ by
+scanning the options of $h$ and testing each against the exposed
+proposals. A union bound and then summation along the realized
+exposure give
+\begin{equation}\label{eq:conditional}
+ \begin{aligned}
+ q_h&\ge p-\sum_{\substack{g\in\scope_v\\g<h}}
+       \Pr(P_h\text{ conflicts with the exposed }P_g),\\
+ \sum_{h\in X}q_h&\ge pm-U .
+ \end{aligned}
+\end{equation}
+
+For a prefix $J$ of the ordered scope put
+\begin{equation}\label{eq:products}
+ \begin{aligned}
+ M_Y&=\prod_{g\in J}\frac{1+Y_g}{1+e_g},
+ &M_U&=\prod_{g\in J}\frac{1+u_g(P_g)}{1+\E u_g(P_g)},\\
+ M_S&=\prod_{h\in J\cap X}\frac{2-I_h}{2-q_h}.
+ \end{aligned}
+\end{equation}
+For $m<B/2$ set $M_U=M_S=1$ throughout. Each product starts at one
+and has next factor of conditional mean one. For $M_S$ this holds
+because $q_h$ is already known when $P_h$ is exposed and
+$\E[I_h\mid\text{earlier proposals}]=q_h$. The denominators are
+positive. A sum over pairs of options in the stored lists suffices
+even for $\E u_g(P_g)$.
+
+\begin{lemma}[Prefix estimator]\label{lem:estimator}
+Put
+\[
+ s_0=\floor{pB/64},\qquad
+ \Psi_v=2^{-s_0}(M_Y+M_U+M_S),\qquad q=3\cdot2^{-s_0}.
+\]
+The estimator $\Psi_v$ starts at $q$ and its conditional mean over
+the next variable equals its current value. At full exposure
+$\Psi_v\ge\ind_{E_v}$. In particular $\Pr(E_v)\le q$.
+\end{lemma}
+
+\begin{proof}
+It remains to show terminal domination. Use natural logarithms.
+Integrating $1/x$ gives $1/2<\log 2<1$, $\log(1+x)\le x$ for
+$x\ge0$, $\log(1+x)\ge x/2$ for $0\le x\le1$, and
+$-\log(1-x)\ge x$ for $0\le x<1$.
+
+If $Y>pB/16$, then
+\[
+ \log M_Y=Y\log2-\sum_{g\in\scope_v}\log(1+e_g)
+ >pB/32-pB/128\ge pB/64.
+\]
+In the remaining failure case $m\ge B/2$ and $S_v<pm/4$.
+If $U>pm/4$, use $u_g\le\lambda<1$ to obtain
+\[
+ \log M_U\ge U/2-\E U>(1/8-\lambda)pm\ge pB/64.
+\]
+If $U\le pm/4$, then~\eqref{eq:conditional} gives
+$\sum_{h\in X}q_h\ge 3pm/4$. The last product in~\eqref{eq:products}
+satisfies
+\[
+ \begin{aligned}
+ \log M_S
+ &=-S_v\log2-\sum_{h\in X}\log(1-q_h/2)\\
+ &\ge -S_v\log2+\tfrac12\sum_{h\in X}q_h
+ >-pm/4+3pm/8\ge pB/64 .
+ \end{aligned}
+\]
+In each case some product is at least $2^{s_0}$, since
+$s_0\log2\le pB/64$. All products are nonnegative. Taking expectations
+and using the prefix identities proves the probability bound.
+\end{proof}
+
+\subsection{Dependency and slack}
+
+Two labels overlap if their scopes intersect. Count a label among
+its own overlaps. Let $a$ be the largest number of overlaps of a
+label, taking $a=1$ for an empty label set, and put $A=4a$. A ball
+of radius $b$ contains at most $D^b$ vertices by successive closed
+neighborhoods. Overlap implies distance at most $6T+4\le10T$.
+We claim
+\begin{equation}\label{eq:slack}
+ 1\le a\le\min\{n,D^{10T}\},\qquad qA^4<1.
+\end{equation}
+Indeed $pB/64\ge d\ell$ by~\eqref{eq:parameters}, so
+$s_0\ge d\ell-1$. On the other hand
+\[
+ \log_2(3A^4)<10+40T\ell
+ \le 10+(40/64)d\ell<d\ell-1,
+\]
+where $d>256$ and $\ell\ge1$. This proves~\eqref{eq:slack}. The
+degree estimate enters the proof of slack only. The algorithms use
+the actual scopes and overlaps in the input graph.
+
+\section{Resampling in expected polynomial time}\label{sec:random}
+
+We use the independent-variable method of Moser and Tardos~\cite{MT}
+for the Lov\'asz local lemma~\cite{EL}. We prove the witness bound
+directly, keeping track of the table indices needed for the
+deterministic construction.
+
+Imagine a table of independent cells $(h,b)$, with one row for each
+hole $h$ and columns $b=0,1,\ldots$. Every cell in row $h$ has the
+proposal law of $h$, including inactivity. Start each row at column
+zero. While a failure occurs, take the first failed vertex $v$ and
+advance the column by one in every row of $\scope_v$. Retest the
+current proposals. Commit the simultaneous shift only when all
+failures are absent. The random algorithm samples a cell on first
+use and need store only current proposals.
+
+Call each resampling an \emph{occurrence}, labeled by its failed
+vertex. The \emph{past} of an occurrence consists of itself and all
+occurrences reachable from it by moving strictly backward in time
+through consecutive overlapping labels. The past is closed under
+earlier overlaps. In particular, for each hole used at any occurrence
+in the past, every earlier resampling using that hole also belongs
+to the past.
+
+\begin{lemma}[Table indices]\label{lem:indices}
+Make a rooted tree from the past of an occurrence, placing that
+occurrence at the root. Process the others in decreasing time,
+attaching each to a deepest node already present with overlapping
+label. Break ties and order children deterministically. Nodes at
+equal depth have disjoint scopes. At each node the table index read
+just before resampling a hole in its scope equals the number of
+strictly deeper nodes using that hole.
+\end{lemma}
+
+\begin{proof}
+Reachability supplies a later neighbor already in the tree at every
+insertion. Of two occurrences sharing a hole, the earlier is inserted
+later. The later occurrence is a candidate parent, so the earlier
+occurrence has strictly greater depth. This proves disjointness at
+equal depth. Closure includes every earlier resampling of the hole,
+and each of these advanced its column by one. They are exactly the
+strictly deeper users of the hole.
+\end{proof}
+
+In particular the nodes read pairwise disjoint sets of cells. This
+also holds for a fixed labeled tree with equal-depth disjointness
+when we assign indices by the depth rule. For each hole the nodes
+using it have distinct depths and hence distinct indices. Thus the
+probability that all prescribed tests on an $s$-node tree succeed
+is at most $q^s$ by independence and Lemma~\ref{lem:estimator}.
+Appearance in the log implies success of these tests, even though
+the tree need not determine the log. Distinct occurrences produce
+distinct labeled trees. For a fixed root label, its multiplicity
+in the tree equals its occurrence number in the log, since the label
+overlaps itself.
+
+The down and up steps of a depth-first traversal encode the ordered
+rooted shape by $2(s-1)$ bits. This gives at most $4^{s-1}$ shapes.
+There are at most $n$ root labels and at most $a$ choices per
+nonroot label given its parent. Counting successful trees therefore
+bounds the expected number of resamplings in any truncated execution by
+\begin{equation}\label{eq:expected}
+ n\sum_{s\ge1} A^{s-1}q^s
+ =\frac{nq}{1-Aq}\le\frac{n}{A^4-A}\le n,
+\end{equation}
+using~\eqref{eq:slack}. Letting the truncation increase gives the same
+bound for the entire round and almost sure termination. An evaluation
+reads at most $n$ current proposals, each from an explicit list.
+
+\section{A deterministic resampling table}\label{sec:deterministic}
+
+For the deterministic algorithm we must prevent a long resampling
+history by fixing a finite set of cells. A full tree at the first
+large past could have many children. A partial tree lets us retain
+just enough of their histories to control its size. We use an
+untested root to record their common attachment point. This permits
+a direct use of the prefix estimates in place of conditional failure
+probabilities under arbitrary restrictions.
+
+If the set of labels is empty, any assignment works. Otherwise let
+$r$ be the least positive integer with $A^r\ge2n$. List all ordered
+labeled trees having an additional \emph{untested root} and $s$
+tested nodes with $r\le s\le2r-1$. The root bears any event label,
+each child overlaps its parent, and tested nodes at equal depth have
+pairwise disjoint scopes. Assign indices by Lemma~\ref{lem:indices},
+counting only tested nodes. A tree is \emph{compatible} with a table
+if all its tested events occur on the prescribed cells.
+
+\begin{lemma}[Size interval]\label{lem:interval}
+If any occurrence has past size greater than $r$, there is a
+compatible tree on the list.
+\end{lemma}
+
+\begin{proof}
+Take the first such occurrence $t$. For each hole in its scope that
+was used before, take the last earlier occurrence using that hole.
+The union of the pasts of these last users equals the past of $t$
+with $t$ removed. Indeed, each earlier direct predecessor of $t$
+shares a hole with $t$ and belongs to the past of its last prior
+user. Closure gives the same inclusion for that predecessor's past.
+Conversely every selected last user overlaps $t$.
+
+Each constituent past has size at most $r$ by the choice of $t$.
+Add them in order until the union first has size at least $r$.
+Its previous size was at most $r-1$, so its new size is at most
+$2r-1$. This union remains closed under earlier overlaps.
+Start a virtual root with the label of $t$ and attach just the
+occurrences in the union in decreasing time, as in
+Lemma~\ref{lem:indices}. Each has a later neighbor already present,
+possibly the virtual root. All prior users of a hole read by a tested
+node are still present. The proof of the depth and index assertions
+therefore applies unchanged. The resulting tree is on the list and
+all its tests succeed on the actual cells.
+\end{proof}
+
+The root requires only a label, so enumerating its possible subsets
+of variables is unnecessary. With $s+1$ vertices we have at most
+$4^s$ shapes. Using $A^{r-1}<2n$ and $a\le n$, the list size is at most
+\begin{equation}\label{eq:trees}
+ n\sum_{s=r}^{2r-1} A^s
+ \le 2nA^{2r-1}<8n^3A\le32n^4 .
+\end{equation}
+To generate the list in depth-first order, try the next node as
+a child of every vertex on the current root-to-last-node path. Try
+each overlapping label, rejecting intersections with nodes of the
+same depth. Every depth-first prefix is itself a tree satisfying the
+local tests, possibly with fewer than $r$ tested nodes. Summing from
+$s=0$ in the same geometric estimate bounds the number of such
+prefixes within the same order. The use of the actual $a$ both in
+choosing $r$ and in~\eqref{eq:trees} handles graphs on either side
+of the comparison between $n$ and $D^{10T}$.
+
+\begin{lemma}[Filling the table]\label{lem:fill}
+One can construct in polynomial time a table with columns
+$0,\ldots,2r-1$ compatible with none of the listed trees.
+\end{lemma}
+
+\begin{proof}
+Even if all $2r-1$ tested nodes use the same hole, the largest index
+in the tree is $2r-2$. The proposed table contains every cell needed
+for the list and also column $r$ for execution.
+
+For each tree take the product of $\Psi_v$ over its tested nodes,
+using the prefix of cells already assigned at each node. Sum these
+products over the list to form a potential. By~\eqref{eq:slack} its
+initial value is at most
+\begin{equation}\label{eq:potential}
+ n\sum_{s=r}^{2r-1}(Aq)^s
+ \le\frac{nA^{-3r}}{1-A^{-3}}<1,
+\end{equation}
+since $A\ge4$ and $A^r\ge2n$.
+
+Fill rows in increasing hole order and complete all columns in each
+row before starting the next. The assigned arguments at every tested
+node then form a prefix of its own ordered scope. A cell occurs at
+most once per tree by the depth rule and equal-depth disjointness.
+Thus in a given tree the next cell changes at most one factor of the
+product. By Lemma~\ref{lem:estimator} the mean of the resulting
+product over that cell's options equals its current value. Linearity
+gives the same identity for the potential, even when a cell occurs
+in many trees.
+
+Evaluate every positive-probability option and choose one minimizing
+the new potential. It stays below one. At completion any compatible
+tree would contribute at least one by terminal domination. This
+contradicts the bound on the potential.
+\end{proof}
+
+Run the resampling loop on this table. By Lemmas~\ref{lem:interval}
+and~\ref{lem:fill}, every occurrence has past size at most $r$.
+The last resampling of a hole in any finite prefix has all previous
+resamplings of that hole in its past. Thus each hole is resampled
+at most $r$ times, and column $r$ suffices for the assignment after
+its last resampling. In particular, a first attempted extra advance
+would already have a past of size greater than $r$ before reading
+the new cell. This rules out a request for a missing column.
+Each label also overlaps itself, so there are at most $r$
+resamplings per label and $nr$ in the whole round.
+
+\section{Completing the coloring and choosing the budget}\label{sec:finish}
+
+Figure~\ref{fig:algorithm} collects the two loops. The inner trial
+uses only the test parameter $w$. Its progress measure changes
+depending on whether a construction ends in an augmentation or a
+simultaneous shift.
+
+\begin{figure}[t]
+\centering
+\setlength{\fboxsep}{9pt}
+\color{ink}\fbox{%
+\begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\color{black}\small
+\textbf{Trial$(G,w)$}\quad Return a coloring within $F_D(w)$ or a
+clique of order $w+1$.
+\begin{enumerate}
+\setlength{\itemsep}{2pt}
+\item If $F_D(w)=D$, return a greedy $D$-coloring. Otherwise set
+$k,B,R,T,p$ as in Section~\ref{sec:trial} and initialize a proper
+partial $k$-coloring.
+\item While some neighborhood contains at least $B$ holes, build
+the packets and perform any triggered search.
+\begin{enumerate}
+\setlength{\itemsep}{1pt}
+\item If the search returns a clique, return it.
+\item If the domain increases, commit the augmentation and restart
+the loop.
+\item Otherwise freeze the path lists. Find proposals avoiding every
+$E_v$ by Section~\ref{sec:random} or~\ref{sec:deterministic}.
+Shift the accepted paths simultaneously and restart the loop.
+\end{enumerate}
+\item Greedily fill all remaining holes with $B$ fresh colors and
+return the coloring.
+\end{enumerate}
+\smallskip\hrule\medskip
+\textbf{Color$(G)$}\quad Use only the input graph.
+\begin{enumerate}
+\setlength{\itemsep}{2pt}
+\item Return the empty coloring if $G$ is empty. Otherwise compute
+$D,B$ and set $K\gets F_D(1)$.
+\item If $K=D$, return a greedy $D$-coloring. Otherwise set
+$w\gets 2(K-2B)-D$.
+\item If $w<1$, take any singleton as $C$. Otherwise run
+$\mathrm{Trial}(G,w)$. Return its coloring if it finds one, and
+take its clique as $C$ otherwise.
+\item Set $K\gets F_D(|C|)$ and go to step 2.
+\end{enumerate}
+\end{minipage}}
+\caption{The trial and the outer search. For a supplied $K$, execute
+steps 2 and 3 of the outer search once and return the coloring or $C$.}
+\label{fig:algorithm}
+\end{figure}
+
+\paragraph{Termination of a trial.}
+Every augmentation removes one hole. A successful round of simultaneous
+shifts preserves the number of holes and avoids all $E_v$. Throughout
+a block of such rounds, any neighborhood count below $B$ stays below
+$B$, and every count at least $B$ decreases by at least one until
+it is below $B$. As all counts start at most $D-1$, a block has
+length at most $D$. There are at most $n$ augmentations and $n+1$
+blocks, with possibly one final search returning a clique. This
+allows every augmentation to reset all neighborhood progress.
+When the loop finishes, the graph induced by the holes has maximum
+degree at most $B-1$. Greedy coloring with the reserved $B$ colors
+finishes the trial within $k+B=F_D(w)$.
+
+\paragraph{Inverting the palette bound.}
+Given $K<D$, set $w=2(K-2B)-D$. For every integer $s\in[1,D]$,
+\begin{equation}\label{eq:inverse}
+ K<F_D(s)
+ \quad\Longleftrightarrow\quad K-2B<\ceil{\frac{D+s}{2}}
+ \quad\Longleftrightarrow\quad w<s .
+\end{equation}
+The first equivalence uses $K<D$. The second uses integrality of
+$K-2B$. If $w<1$, return a singleton clique. Otherwise $1\le w<D$
+and $D+w$ is even, so $F_D(w)=k+B=K$. Run the trial. Any clique
+returned has order $w+1$ and satisfies~\eqref{eq:inverse}. When
+$K=D$, greedy coloring works. This proves the output guarantee of
+Theorem~\ref{thm:palette}.
+
+\paragraph{Learning the budget.}
+On input $G$ alone, the initial budget $K=F_D(1)$ is at most
+$F_D(W)$. Every returned clique $C$ raises the budget strictly by
+\eqref{eq:inverse}, and $F_D(|C|)\le F_D(W)$ since $C$ is a clique
+of $G$. At most $D$ attempts are possible. This argument uses only
+monotonicity of $F_D$ and works for every sequence of search outcomes.
+It proves the coloring guarantee of Theorem~\ref{thm:graph}.
+
+\section{Bit complexity}\label{sec:cost}
+
+We count bit operations with random access, using vertex indices,
+arrays and an adjacency matrix. Take $n\ge2$, since smaller graphs
+take constant time. We first count arithmetic and indexing operations,
+then bound their operand lengths. The exponents in the two theorems
+are conservative uniform bounds for exact arithmetic, including
+logarithmic address costs.
+
+\subsection{Routing and random resampling}
+
+All degree and palette parameters in a nongreedy trial are at most
+$n$. The roots and logarithmic ceiling are computed by integer
+comparisons. For example, $\ceil{D^{3/4}}$ is the least integer $u$
+with $u^4\ge D^3$, and $\ell$ is the least nonnegative integer with
+$2^\ell\ge D$. Even the comparison that selects a greedy trial uses
+only $O(\log n)$-bit integers.
+
+An integer packet mass in units of $R^{-T}$ has $O(n\log n)$ bits,
+as do total masses and both parts of
+$C_i=(4Tw/((4T-1)R))^i$. By Lemma~\ref{lem:route} there are
+$O(n^3)$ packets at a time and $O(n^4)$ over all layers. Scanning
+a packet, testing its choices and copying its extended paths costs
+$O(n^2)$ elementary operations. A backward search makes at most $T$
+descents, scanning at most $n^2$ edges per layer with tails of length
+at most $n$. Only one search can be triggered before the construction
+exits. Including predecessor lists, load tests and the possible
+augmentation, a construction takes $O(n^6)$ arithmetic and indexing
+operations. The packet storage occupies $O(n^4\log n)$ bits.
+
+Every proposal probability is an integer multiple of $1/M$, where
+\[
+ M=\ceil{\sqrt D}\,R^T .
+\]
+Draw $\ceil{\log_2 M}$ independent fair bits and reject strings
+representing integers at least $M$. The accepted integer is uniform
+on $\{0,\ldots,M-1\}$ and the expected number of draws is at most two.
+Cumulative integer masses then select a proposal. A smaller common
+denominator dividing $M$ works as well.
+
+There are $O(n^3)$ options in total, including inactive options.
+Each pair of paths can be tested for conflict in $O(n^2)$ elementary
+operations by matching vertices and comparing pairs of assignments.
+Breadth-first searches for the scopes, drawing or replacing up to
+$n$ proposals, and evaluating all failures directly cost at most
+$O(n^5)$ elementary operations in expectation per evaluation with
+$O(n\log n)$-bit operands. Breadth-first search visits the vertices
+of the input graph, regardless of the bound $D^{10T}$.
+
+By Section~\ref{sec:finish}, the total number of constructions is at
+most $D(n+(n+1)D+1)=O(n^3)$. Conditional on all choices preceding
+a completed routing,~\eqref{eq:expected} bounds the expected number
+of resamplings by $n$. Including the initial evaluation, the total
+expected number of elementary operations is therefore
+\[
+ O\bigl(n^3(n^6+(n+1)n^5)\bigr)=O(n^9).
+\]
+School arithmetic on $b$-bit integers costs at most $O(b^3)$ bit
+operations per operation, including reduction of fractions. Indeed
+long division costs $O(b^2)$ and the Euclidean algorithm at least
+halves the larger bound within two divisions. With $b=O(n\log n)$
+this gives the expected $O((n+1)^{16})$ bit bound, including address
+costs. The algorithm always checks the proposed shifts before
+committing them, so randomness affects only the search for a valid
+output.
+
+\subsection{Deterministic construction}
+
+We have $r=O(\log n)$. By~\eqref{eq:trees} there are $O(n^4)$
+trees with $O(\log n)$ nodes and $O(n\log n)$ cell references per
+tree. For each depth-first prefix the generator tries at most
+$O(n\log n)$ extensions. Comparing the proposed scope with all scopes
+at its depth takes $O(n\log n)$ operations using incidence arrays.
+Indices can be assigned by scanning nodes from greatest to least
+depth and keeping a counter per hole.
+
+Filling the $2r$ columns takes $O(n^3\log n)$ option evaluations in
+total because the sum of the row domain sizes is $O(n^3)$. We may
+recompute the whole potential for every option. At each tested node,
+allow a separate scan of all pairs of options for each of at most
+$n$ holes, with $O(n^2)$ work per conflict test. The cost per node
+is then $O(n\cdot(n^3)^2\cdot n^2)=O(n^9)$. Thus a potential
+evaluation takes $O(n^{13}\log n)$ elementary operations. Including
+tree generation, at most $nr$ resamplings per table, and all trials,
+the total is bounded by
+\[
+ O\bigl(n^3\cdot(n^3\log n)\cdot(n^{13}\log n)\bigr)
+   = O(n^{19}\log^2 n).
+\]
+
+For bit lengths, the primitive sums $e_g,u_g,q_h$ have common
+denominator $M$, and $\E u_g$ has denominator dividing $M^2$.
+All have magnitude at most $n$. Using these denominators for the
+sums, each factor of~\eqref{eq:products} has numerator and denominator
+of $O(n\log n)$ bits. The three products, their sum and the factor
+$2^{-s_0}$ give $O(n^2\log n)$ bits for a node estimate. A tree
+product uses $O(n^2\log^2 n)$ bits. Even multiplying denominators
+when adding every tree product, a potential and its intermediate
+sums use $O(n^6\log^2 n)$ bits. Cross multiplication to compare two
+potentials costs the same order of space in bits. Applying the cubic
+bit-cost bound gives
+\[
+ O\bigl(n^{19}\log^2 n\,(n^6\log^2 n)^3\bigr)
+    = O(n^{37}\log^8 n).
+\]
+This is within $O((n+1)^{40})$ including logarithmic address costs.
+The bounds are uniform in $D$ and $W$ and complete the proofs of both
+theorems.
+
+\section{Reference implementation and finite checks}\label{sec:checks}
+
+The standalone program \texttt{verify\_algo\_reed\_half.py} constructs
+a graph with \texttt{graph}, colors it with \texttt{solve}, and
+implements the prescribed-budget search with \texttt{candidate}.
+The class \texttt{Flow} implements Lemmas~\ref{lem:forward}--\ref{lem:loads}.
+The class \texttt{Round} implements ordered acceptance, the failure
+tests and~\eqref{eq:products}. The functions \texttt{witnesses},
+\texttt{potential} and \texttt{deterministic\_table} implement
+Section~\ref{sec:deterministic}. The clique test checks pairs within
+a proposed set. All probability calculations use integer or rational
+arithmetic.
+
+The construction addresses the global ordinary-coloring problem.
+In the common-suffix argument of Wu and Peng~\cite{WP}, maximality
+of the colored domain under arbitrary recoloring is replaced here
+by explicit augmentations. Capacity filling selects extensions,
+color buckets handle forbidden colors, and only an excessive load
+initiates a backward search. Ordered proposals replace the forest
+moment estimate in the simultaneous existence step. The separate
+gap-dependent and fixed-gap arguments in~\cite{WP} involve further
+selection problems. These include identifying classes and intersections
+of maximum cliques, finding an independent transversal, repeatedly
+extracting largest cliques, selecting samples, recolorings and thinned
+lists by local lemmas, and choosing compatible representatives. Their
+final choice of jointly compatible allowed bijections involves
+dependent permutations. The independent variables used here are
+individual path proposals.
+
+\paragraph{Finite coverage.}
+The driver projects terminal path masses back to vertex and edge
+loads, checks capacities, and compares the indices read in short
+logs with the depth rule. It also checks the conditional-mean
+identity with exact rational weights. The following counts describe
+the recorded finite tests.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{.235\linewidth}p{.73\linewidth}@{}}
+\toprule
+Test family & Recorded coverage\\
+\midrule
+Syntax audit &
+Zero flagged dynamic operations, assertions, \texttt{try} blocks
+or inexact operations.\\[3pt]
+Exact parameters &
+$4{,}952$ pairs, including $2{,}154$ nongreedy pairs, and
+$1{,}584$ geometric sums.\\[3pt]
+All labeled graphs of orders one to five &
+$1{,}099$ graphs, $3{,}854$ local cases, $217$ double augmentations
+and $113$ explicit cliques.\\[3pt]
+Further partial colorings &
+$910$ path laws, $1{,}873$ augmentations, $54$ cliques and
+$5{,}577$ locality checks. All $361$ forward shortages without an
+augmentation fell outside the branching hypothesis.\\[3pt]
+Constructed routes &
+Prefix replacement, a second descent and an early stop on a heavy
+bucket. Two cliques gave $18{,}497$ terminal packets in total.
+A three-level example with $R=40>w=14$ gave $1{,}600$.\\[3pt]
+Deterministic table &
+$1{,}024$ short logs, $108$ conditional-mean identities, $64$ full
+assignments for a finite estimator and $36$ filled cells.\\[3pt]
+Negative controls &
+Seven tests covering a disabled fill, a disabled two-path shift,
+a lone start forced to continue, two interpretations of clique
+certificates, conflicting shifts and cell reuse.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Smaller palettes.}
+The theorem parameters select greedy coloring on these small graphs.
+To exercise the other routines, the driver also tries smaller palettes
+with a resampling limit of $n$ per round. It accepts a completed
+coloring within the initial budget and checks it separately. If the
+attempt stalls, \texttt{solve} proceeds with the ordinary algorithm.
+The first five trials below use fixed random seeds. The last is
+deterministic.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Trial graph & $n$ & $D$ & Colors & Rounds & Resamplings\\
+\midrule
+$C_5[K_3]$ & 15 & 9 & 8 & 1 & 6\\
+$C_5[K_5]$ & 25 & 15 & 13 & 2 & 10\\
+Random graph & 14 & 12 & 7 & 1 & 3\\
+Dense--sparse mixture & 14 & 11 & 7 & 1 & 1\\
+Random graph, two single augmentations & 14 & 12 & 6 & 0 & 0\\
+Common neighbor and private leaves & 14 & 8 & 3 & 1 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Rounds count successful simultaneous shifts. The two five-cycle
+blow-ups attain the lower bound from Section~\ref{sec:results}.
+In the optional deterministic trial the driver multiplies the option
+counts, abandoning the attempt as soon as the product exceeds $n^2$.
+For a smaller product it can evaluate~\eqref{eq:products} on every
+outcome and certify a common dyadic scale for terminal domination.
+It uses the scale only if the initial tree potential is below one.
+The last graph has $64$ outcomes, scale $1/32$, and failure
+probability $8^{-6}$ at its sole event label. Three trees suffice
+for this table. In the general algorithm Lemma~\ref{lem:estimator}
+supplies the scale directly, so the bit bounds in
+Section~\ref{sec:cost} require only individual and paired option
+lists. The universal load, probability and termination bounds follow
+from the proofs above.
+
+\section*{Author contributions and use of AI}
+
+Qian Peng and Peiwei Wu conceived the research program, shaped the framework and proof strategy, and take responsibility for the content of the paper. An AI assistant (Antigravity) contributed to proof exploration, verification scripting, and manuscript drafting.
+
+\begingroup
+\small
+\begin{thebibliography}{CKPS13}
+
+\bibitem[BPP22]{BPP}
+M. Bonamy, T. Perrett, and L. Postle,
+\doi{10.1016/j.jctb.2022.01.009}{Colouring graphs with sparse neighbourhoods: Bounds and applications},
+\emph{J. Combin. Theory Ser. B} \textbf{155} (2022), 278--317.
+
+\bibitem[CGH13]{CGH}
+K. Chandrasekaran, N. Goyal, and B. Haeupler,
+\doi{10.1137/100799642}{Deterministic algorithms for the Lov\'asz Local Lemma},
+\emph{SIAM J. Comput.} \textbf{42} (2013), no.~6, 2132--2155.
+\arxiv{0908.0375}.
+
+\bibitem[CKPS13]{CKPS}
+M. Chudnovsky, A. D. King, M. Plumettaz, and P. Seymour,
+\doi{10.1137/110847585}{A local strengthening of Reed's $\omega$, $\Delta$, and $\chi$ conjecture for quasi-line graphs},
+\emph{SIAM J. Discrete Math.} \textbf{27} (2013), no.~1, 95--108.
+
+\bibitem[DP17]{DP}
+M. Delcourt and L. Postle,
+\doi{10.1016/j.endm.2017.06.058}{On the list coloring version of Reed's conjecture},
+\emph{Electron. Notes Discrete Math.} \textbf{61} (2017), 343--349.
+
+\bibitem[EL75]{EL}
+P. Erd\H{o}s and L. Lov\'asz,
+Problems and results on 3-chromatic hypergraphs and some related questions,
+in \emph{Infinite and Finite Sets} (Keszthely, 1973),
+Colloq. Math. Soc. J\'anos Bolyai, vol.~10, North-Holland, 1975,
+pp.~609--627.
+
+\bibitem[HJK22]{HJK}
+E. Hurley, R. de Joannis de Verclos, and R. J. Kang,
+\doi{10.19086/aic.2022.7}{An improved procedure for colouring graphs of bounded local density},
+\emph{Adv. Comb.} (2022), Paper No.~7, 33~pp.
+\arxiv{2007.07874}.
+
+\bibitem[KR16]{KR}
+A. D. King and B. A. Reed,
+\doi{10.1002/jgt.21858}{A short proof that $\chi$ can be bounded $\varepsilon$ away from $\Delta+1$ toward $\omega$},
+\emph{J. Graph Theory} \textbf{81} (2016), no.~1, 30--34.
+
+\bibitem[MR02]{MR}
+M. Molloy and B. Reed,
+\doi{10.1007/978-3-642-04016-0}{\emph{Graph Colouring and the Probabilistic Method}},
+Algorithms and Combinatorics, vol.~23, Springer, Berlin, 2002.
+
+\bibitem[MT10]{MT}
+R. A. Moser and G. Tardos,
+\doi{10.1145/1667053.1667060}{A constructive proof of the general Lov\'asz Local Lemma},
+\emph{J. ACM} \textbf{57} (2010), no.~2, Art.~11, 15~pp.
+\arxiv{0903.0544}.
+
+\bibitem[Ree98]{Reed}
+B. Reed,
+\doi{10.1002/(SICI)1097-0118(199804)27:4<177::AID-JGT1>3.0.CO;2-K}{$\omega$, $\Delta$, and $\chi$},
+\emph{J. Graph Theory} \textbf{27} (1998), no.~4, 177--212.
+
+\bibitem[Uya26]{Uyar}
+A. Uyar,
+\emph{A universal Reed colouring coefficient of $41/250$: Weighted list pairing, Hermite offer bounds, and six-vertex flag certificates},
+Zenodo preprint (2026).
+\doi{10.5281/zenodo.24852161}{doi:10.5281/zenodo.24852161}.
+
+\bibitem[WP26]{WP}
+P. Wu and Q. Peng,
+\emph{Reed's colouring conjecture up to a square-root error: local and list bounds},
+Zenodo preprint (2026).
+\doi{10.5281/zenodo.25114587}{doi:10.5281/zenodo.25114587}.
+
+\end{thebibliography}
+\endgroup
+\end{document}

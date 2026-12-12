@@ -1,0 +1,39 @@
+{
+  "title": "Deterministic polynomial-time coloring for Reed's conjecture up to the midpoint",
+  "creators": [
+    {
+      "name": "Peng, Qian",
+      "orcid": "0009-0009-2486-2485"
+    },
+    {
+      "name": "Wu, Peiwei",
+      "orcid": "0009-0008-3096-1669"
+    }
+  ],
+  "version": "1.0.0",
+  "publication_date": "2026-12-12",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "access_right": "open",
+  "license": "MIT",
+  "language": "eng",
+  "description": "<p>For a finite simple graph with n vertices, let D be one plus the maximum degree and W the clique number. We give a deterministic polynomial-time algorithm that takes the graph alone and constructs a proper coloring with at most F<sub>D</sub>(W) colors, where F<sub>D</sub>(w) = min{D, ⌈(D + w)/2⌉ + 256⌈log<sub>2</sub> D⌉⌈D<sup>3/4</sup>⌉}. The additive error at Reed's midpoint is uniform in the order and clique number. A Las Vegas algorithm achieves the same bound. The respective bit-operation bounds are O((n + 1)<sup>40</sup>) deterministically and O((n + 1)<sup>16</sup>) in expectation.</p><p>For a prescribed budget K between 1 and D, the search returns a proper coloring within K or a clique C with F<sub>D</sub>(|C|) &gt; K. Raising the budget on each certificate removes the need for a clique-number oracle. Sparse routing of weighted paths yields an augmentation, a clique, or path distributions with controlled loads. Ordered proposals admit a rational martingale estimator in a common exposure order. Partial witness trees with an untested root then yield a deterministic resampling table.</p>",
+  "keywords": [
+    "graph coloring",
+    "Reed's conjecture",
+    "deterministic polynomial-time algorithm",
+    "Las Vegas algorithm",
+    "Lovász local lemma",
+    "Moser-Tardos resampling",
+    "derandomization",
+    "self-certifying algorithm"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/zxcipo753/deterministic-polynomial-time-asymptotic-reed-coloring",
+      "relation": "isSupplementedBy",
+      "scheme": "url",
+      "resource_type": "software"
+    }
+  ]
+}
